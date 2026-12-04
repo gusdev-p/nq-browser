@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 
 project(NQ-Browser
     VERSION 0.0.1
-    LANGUAGES CXX
+    LANGUAGES CXX C
 )
 
 set(CMAKE_CXX_STANDARD 20)
@@ -15,8 +15,52 @@ pkg_check_modules(GTKMM REQUIRED IMPORTED_TARGET gtkmm-4.0)
 pkg_check_modules(WEBKIT REQUIRED IMPORTED_TARGET webkitgtk-6.0)
 pkg_check_modules(ADWAITA REQUIRED IMPORTED_TARGET libadwaita-1)
 
+find_program(GLIB_COMPILE_RESOURCES glib-compile-resources REQUIRED)
+
+add_custom_command(
+    OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/resources.c
+    
+    COMMAND ${GLIB_COMPILE_RESOURCES}
+        ${CMAKE_CURRENT_SOURCE_DIR}/resources/nq.gresource.xml
+        --target=${CMAKE_CURRENT_BINARY_DIR}/resources.c
+        --generate-source
+        --sourcedir=${CMAKE_CURRENT_SOURCE_DIR}/resources
+    
+    DEPENDS
+        resources/nq.gresource.xml
+        resources/main.ui
+        resources/home/index.html
+        resources/home/script.js
+        resources/home/style.css
+
+    COMMENT "Compiling resources"
+    VERBATIM
+)
+
+find_program(BLUEPRINT_COMPILER blueprint-compiler REQUIRED)
+
+add_custom_command(
+    OUTPUT ${CMAKE_CURRENT_SOURCE_DIR}/resources/main.ui
+
+    COMMAND ${BLUEPRINT_COMPILER} compile
+        --output ${CMAKE_CURRENT_SOURCE_DIR}/resources/main.ui
+        ${CMAKE_CURRENT_SOURCE_DIR}/blueprint-ui/main.blp
+    
+    DEPENDS
+        ${CMAKE_CURRENT_SOURCE_DIR}/blueprint-ui/main.blp
+
+    COMMENT "Compiling Blueprint UI"
+    VERBATIM
+)
+
+set_source_files_properties(
+    ${CMAKE_CURRENT_BINARY_DIR}/resources.c
+    PROPERTIES GENERATED TRUE
+)
+
 add_executable(nq-browser
     src/main.cpp
+    ${CMAKE_CURRENT_BINARY_DIR}/resources.c
 )
 
 target_link_libraries(nq-browser PRIVATE
