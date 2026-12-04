@@ -93,15 +93,35 @@ int main(int argc, char **argv) {
             nullptr
         );
 
-        webkit_web_view_load_uri(web_view,
-            "https://www.google.com"
+        gchar *home_path = g_canonicalize_filename(
+            "resources/home/index.html",
+            nullptr
         );
+
+        GError *error = nullptr;
+
+        gchar *home_uri = g_filename_to_uri(
+            home_path,
+            nullptr,
+            &error
+        );
+
+        if (home_uri) {
+            webkit_web_view_load_uri(web_view, home_uri);
+        } else {
+            std::cerr << "Erro ao carregar home: " << error->message << std::endl;
+            g_error_free(error);
+            return;
+        }
+
+        g_free(home_path);
+        g_free(home_uri);
 
         gtk_application_add_window(
             GTK_APPLICATION(app->gobj()),
             GTK_WINDOW(window)
         );
-        
+
         gtk_window_present(GTK_WINDOW(window));
     });
 
