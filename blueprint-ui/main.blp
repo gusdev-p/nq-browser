@@ -1,6 +1,7 @@
 
 using Gtk 4.0;
 using Adw 1;
+using WebKit 6.0;
 
 Adw.ApplicationWindow window {
   title: _("NQ-Browser");
@@ -27,11 +28,20 @@ Adw.ApplicationWindow window {
         hexpand: true;
       }
     }
-
-    Box webkit-container {
-      orientation: vertical;
-      hexpand: true;
-      vexpand: true;
+    
+    Paned main-paned {
+      orientation: horizontal;
+      position: 250;
+      wide-handle: true;
+      
+      start-child: Box sidebar {
+        width-request: 200;
+      };
+      
+      end-child: Box webkit-container {
+        hexpand: true;
+        vexpand: true;
+      };
     }
   };
 }

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+    <gresource prefix="/dev/gusdev-p/nq-browser">
+        <file>main.ui</file>
+        <file>home/index.html</file>
+        <file>home/style.css</file>
+        <file>home/script.js</file>
+    </gresource>
+</gresources>

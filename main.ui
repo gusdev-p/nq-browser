@@ -35,10 +35,21 @@ corresponding .blp file and regenerate this file with blueprint-compiler.
           </object>
         </child>
         <child>
-          <object class="GtkBox" id="webkit-container">
-            <property name="orientation">1</property>
-            <property name="hexpand">true</property>
-            <property name="vexpand">true</property>
+          <object class="GtkPaned" id="main-paned">
+            <property name="orientation">0</property>
+            <property name="position">250</property>
+            <property name="wide-handle">true</property>
+            <property name="start-child">
+              <object class="GtkBox" id="sidebar">
+                <property name="width-request">200</property>
+              </object>
+            </property>
+            <property name="end-child">
+              <object class="WebKitWebView" id="web_view">
+                <property name="hexpand">true</property>
+                <property name="vexpand">true</property>
+              </object>
+            </property>
           </object>
         </child>
       </object>
