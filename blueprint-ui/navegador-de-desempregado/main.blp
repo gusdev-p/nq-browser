@@ -1,0 +1,37 @@
+
+using Gtk 4.0;
+using Adw 1;
+
+Adw.ApplicationWindow window {
+  title: _("NQ-Browser");
+  default-width: 1100;
+  default-height: 700;
+
+  content: Adw.ToolbarView {
+    [top]
+    Adw.HeaderBar {
+      [start]
+      Button back-button {
+        icon-name: "go-previous-symbolic";
+        tooltip-text: _("Voltar");
+      }
+
+      Button forward-button {
+        icon-name: "go-next-symbolic";
+        tooltip-text: _("Avançar");
+      }
+
+      [title]
+      Entry url-entry {
+        placeholder-text: _("Digite uma URL...");
+        hexpand: true;
+      }
+    }
+
+    Box webkit-container {
+      orientation: vertical;
+      hexpand: true;
+      vexpand: true;
+    }
+  };
+}
