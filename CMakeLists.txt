@@ -14,6 +14,7 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(GTKMM REQUIRED IMPORTED_TARGET gtkmm-4.0)
 pkg_check_modules(WEBKIT REQUIRED IMPORTED_TARGET webkitgtk-6.0)
 pkg_check_modules(ADWAITA REQUIRED IMPORTED_TARGET libadwaita-1)
+pkg_check_modules(UUID REQUIRED IMPORTED_TARGET uuid)
 
 find_program(GLIB_COMPILE_RESOURCES glib-compile-resources REQUIRED)
 
@@ -32,6 +33,9 @@ add_custom_command(
         resources/home/index.html
         resources/home/script.js
         resources/home/style.css
+        resources/logo/monochrome/light.svg
+        resources/logo/monochrome/dark.svg
+        resources/logo/logo.svg
 
     COMMENT "Compiling resources"
     VERBATIM
@@ -53,18 +57,42 @@ add_custom_command(
     VERBATIM
 )
 
+add_custom_command(
+    OUTPUT ${CMAKE_CURRENT_SOURCE_DIR}/resources/main.css
+
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${CMAKE_CURRENT_SOURCE_DIR}/blueprint-ui/main.css
+        ${CMAKE_CURRENT_SOURCE_DIR}/resources/main.css
+    
+    DEPENDS
+        ${CMAKE_CURRENT_SOURCE_DIR}/blueprint-ui/main.css
+
+    COMMENT "Copying CSS resources"
+    VERBATIM
+)
+
 set_source_files_properties(
     ${CMAKE_CURRENT_BINARY_DIR}/resources.c
     PROPERTIES GENERATED TRUE
 )
+
+add_custom_target(blueprint-ui DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/resources/main.ui)
+add_custom_target(css-resources DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/resources/main.css)
 
 add_executable(nq-browser
     src/main.cpp
     ${CMAKE_CURRENT_BINARY_DIR}/resources.c
 )
 
+target_include_directories(nq-browser PRIVATE
+    ${PROJECT_SOURCE_DIR}/include
+)
+
 target_link_libraries(nq-browser PRIVATE
     PkgConfig::GTKMM
     PkgConfig::WEBKIT
     PkgConfig::ADWAITA
+    PkgConfig::UUID
 )
+
+add_dependencies(nq-browser blueprint-ui css-resources)
