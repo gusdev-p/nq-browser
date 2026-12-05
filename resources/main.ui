@@ -15,15 +15,23 @@ corresponding .blp file and regenerate this file with blueprint-compiler.
         <child type="top">
           <object class="AdwHeaderBar">
             <child type="start">
+              <object class="GtkButton" id="logo">
+                <property name="width-request">32</property>
+                <property name="height-request">32</property>
+                <property name="margin-start">3</property>
+                <property name="tooltip-text" translatable="yes">Settings</property>
+              </object>
+            </child>
+            <child>
               <object class="GtkButton" id="back-button">
                 <property name="icon-name">go-previous-symbolic</property>
-                <property name="tooltip-text" translatable="yes">Voltar</property>
+                <property name="tooltip-text" translatable="yes">Back</property>
               </object>
             </child>
             <child>
               <object class="GtkButton" id="forward-button">
                 <property name="icon-name">go-next-symbolic</property>
-                <property name="tooltip-text" translatable="yes">Avançar</property>
+                <property name="tooltip-text" translatable="yes">Forward</property>
               </object>
             </child>
             <child type="title">
@@ -41,7 +49,33 @@ corresponding .blp file and regenerate this file with blueprint-compiler.
             <property name="wide-handle">true</property>
             <property name="start-child">
               <object class="GtkBox" id="sidebar">
+                <property name="orientation">1</property>
                 <property name="width-request">200</property>
+                <child>
+                  <object class="GtkBox" id="tab-container">
+                    <property name="orientation">1</property>
+                    <child>
+                      <object class="GtkBox" id="tab-buttons-container">
+                        <property name="orientation">0</property>
+                        <child>
+                          <object class="GtkBox" id="spacer">
+                            <property name="hexpand">true</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkButton" id="new-tab">
+                            <property name="icon-name">list-add-symbolic</property>
+                            <property name="tooltip-text" translatable="yes">New Tab</property>
+                            <property name="margin-end">5</property>
+                            <style>
+                              <class name="new-tab"/>
+                            </style>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                  </object>
+                </child>
               </object>
             </property>
             <property name="end-child">
