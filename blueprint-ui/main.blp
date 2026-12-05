@@ -1,7 +1,6 @@
 
 using Gtk 4.0;
 using Adw 1;
-using WebKit 6.0;
 
 Adw.ApplicationWindow window {
   title: _("NQ-Browser");
@@ -12,14 +11,21 @@ Adw.ApplicationWindow window {
     [top]
     Adw.HeaderBar {
       [start]
+      Button logo {
+        width-request: 32;
+        height-request: 32;
+        margin-start: 3;
+        tooltip-text: _("Settings");
+      }
+      
       Button back-button {
         icon-name: "go-previous-symbolic";
-        tooltip-text: _("Voltar");
+        tooltip-text: _("Back");
       }
 
       Button forward-button {
         icon-name: "go-next-symbolic";
-        tooltip-text: _("Avançar");
+        tooltip-text: _("Forward");
       }
 
       [title]
@@ -35,7 +41,28 @@ Adw.ApplicationWindow window {
       wide-handle: true;
       
       start-child: Box sidebar {
+        orientation: vertical;
         width-request: 200;
+        
+        Box tab-container {
+          orientation: vertical;
+          
+          Box tab-buttons-container {
+            orientation: horizontal;
+            
+            Box spacer {
+              hexpand: true;
+            }
+            
+            Button new-tab {
+              icon-name: "list-add-symbolic";
+              tooltip-text: _("New Tab");
+              margin-end: 5;
+              
+              styles ["new-tab"]
+            }
+          }
+        }
       };
       
       end-child: Box webkit-container {
