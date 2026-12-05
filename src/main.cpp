@@ -5,89 +5,76 @@
 
 #include <iostream>
 #include <string>
+#include <unordered_map>
 
-static void nq_scheme_handler(WebKitURISchemeRequest *request, gpointer user_data) {
-    const gchar *uri = webkit_uri_scheme_request_get_uri(request);
+#include "uuid.hpp"
+#include "tab.hpp"
+#include "handlers/nq_sheme_handler.hpp"
 
-    GError *error = nullptr;
+std::unordered_map<std::string, Tab> tabs;
 
-    GUri *parsed = g_uri_parse(uri, G_URI_FLAGS_NONE, &error);
+static bool remove_tab(Gtk::Box &parent, std::string tab_uuid) {
+    Tab& tab = tabs.at(tab_uuid);
 
-    if (!parsed) {
-        webkit_uri_scheme_request_finish_error(request, error);
-        g_error_free(error);
-        return;
+    if (!tab.container) {
+        std::cout << "The tab with the UUID: '" << tab_uuid << "' don't exists :/";
+        return false;
     }
 
-    const gchar *host = g_uri_get_host(parsed);
-    const gchar *path = g_uri_get_path(parsed);
+    parent.remove(*tab.container);
+    tabs.erase(tab_uuid);
 
-    const gchar *file = nullptr;
-    const gchar *mime = "text/html";
+    return true;
+}
 
-    if (g_strcmp0(host, "home") == 0) {
-        if (!path || g_strcmp0(path, "/") == 0 || g_strcmp0(path, "") == 0) {
-            file = "home/index.html";
-        }
-        else if (g_strcmp0(path, "/style.css") == 0) {
-            file = "home/style.css";
-            mime = "text/css";
-        }
-        else if (g_strcmp0(path, "/script.js") == 0) {
-            file = "home/script.js";
-            mime = "application/javascript";
-        }
-    }
+static void add_tab(Gtk::Box &parent, std::string url) {
+    const std::string uuid = gen_uuid();
 
-    g_uri_unref(parsed);
+    auto *tab_container = Gtk::make_managed<Gtk::Box>();
+    tab_container->set_name(uuid);
 
-    if (!file) {
-        GError *not_found = g_error_new_literal(
-            G_IO_ERROR,
-            G_IO_ERROR_NOT_FOUND,
-            "NQ resource not found :("
-        );
+    auto *tab_title = Gtk::make_managed<Gtk::Label>();
+    tab_title->set_text("NQ-Browser tab");
 
-        webkit_uri_scheme_request_finish_error(request, not_found);
-        g_error_free(not_found);
-        return;
-    }
+    auto *tab_icon = Gtk::make_managed<Gtk::Image>();
+    tab_icon->set_from_icon_name("x-office-calendar-symbolic");
 
-    GBytes *bytes = g_resources_lookup_data(
-        (
-            std::string("/dev/gusdev-p/nq-browser/") +
-            file
-        ).c_str(),
-        G_RESOURCE_LOOKUP_FLAGS_NONE,
-        &error
-    );
+    auto *close_button = Gtk::make_managed<Gtk::Button>();
+    
+    auto *close_icon = Gtk::make_managed<Gtk::Image>();
+    close_icon->set_from_icon_name("window-close-symbolic");
 
-    if (!bytes) {
-        webkit_uri_scheme_request_finish_error(request, error);
-        g_error_free(error);
-        return;
-    }
+    close_button->set_child(*close_icon);
+    close_button->set_tooltip_text("Close Tab");
+    close_button->set_visible(false);
+    close_button->signal_clicked().connect([&parent, uuid]() {
+        remove_tab(parent, uuid);
+    });
 
-    gsize length = 0;
-    const char *contents = static_cast<const gchar *>(
-        g_bytes_get_data(bytes, &length)
-    );
+    tab_container->append(*tab_icon);
+    tab_container->append(*tab_title);
+    tab_container->append(*close_button);
 
-    GInputStream *stream = g_memory_input_stream_new_from_data(
-        g_memdup2(contents, length),
-        length,
-        g_free
-    );
+    auto tab_motion = Gtk::EventControllerMotion::create();
 
-    webkit_uri_scheme_request_finish(
-        request,
-        stream,
-        length,
-        mime
-    );
+    tab_motion->signal_enter().connect([close_button](double, double) {
+        close_button->set_visible();
+    });
 
-    g_object_unref(stream);
-    g_bytes_unref(bytes);
+    tab_motion->signal_leave().connect([close_button]() {
+        close_button->set_visible(false);
+    });
+
+    tab_container->add_controller(tab_motion);
+
+    parent.append(*tab_container);
+    Tab tab;
+    tab.uuid = uuid;
+    tab.container = tab_container;
+    tab.title = tab_title;
+    tab.icon = tab_icon;
+
+    tabs.emplace(tab.uuid, std::move(tab));
 }
 
 int main(int argc, char **argv) {
@@ -101,6 +88,24 @@ int main(int argc, char **argv) {
         auto builder = Gtk::Builder::create_from_resource(
             "/dev/gusdev-p/nq-browser/main.ui"
         );
+
+        auto css_provider = Gtk::CssProvider::create();
+
+        css_provider->load_from_resource(
+            "/dev/gusdev-p/nq-browser/main.css"
+        );
+        
+        Gtk::StyleContext::add_provider_for_display(
+            Gdk::Display::get_default(),
+            css_provider,
+            GTK_STYLE_PROVIDER_PRIORITY_APPLICATION
+        );
+
+        AdwStyleManager *style_manager = adw_style_manager_get_default();
+        const bool is_dark_theme = 
+            adw_style_manager_get_dark(style_manager)
+                ? true // to guarantee
+                : false;
 
         AdwApplicationWindow* window =
             ADW_APPLICATION_WINDOW(
@@ -128,6 +133,41 @@ int main(int argc, char **argv) {
 
         if (!url_entry) {
             std::cerr << "can't get the 'url-entry'!" << std::endl;
+            return;
+        }
+
+        auto *icon = Gtk::make_managed<Gtk::Image>();
+        icon->set_hexpand(true);
+        icon->set_vexpand(true);
+        icon->set_from_resource(
+            is_dark_theme
+                ? "/dev/gusdev-p/nq-browser/logo/monochrome/light.svg"
+                : "/dev/gusdev-p/nq-browser/logo/monochrome/dark.svg"
+        );
+
+        auto logo_button = std::dynamic_pointer_cast<Gtk::Button>(builder->get_object("logo"));
+        logo_button->set_child(*icon);
+        
+        auto logo_motion = Gtk::EventControllerMotion::create();
+
+        logo_motion->signal_enter().connect([icon](double, double) {
+            icon->set_from_icon_name("preferences-system-symbolic");
+        });
+
+        logo_motion->signal_leave().connect([icon, is_dark_theme]() {
+            icon->set_from_resource(
+                is_dark_theme
+                    ? "/dev/gusdev-p/nq-browser/logo/monochrome/light.svg"
+                    : "/dev/gusdev-p/nq-browser/logo/monochrome/dark.svg"
+            );
+        });
+
+        logo_button->add_controller(logo_motion);
+
+        auto tabs_container = std::dynamic_pointer_cast<Gtk::Box>(builder->get_object("tab-container"));
+
+        if (!tabs_container) {
+            std::cerr << "Can't get the 'tab-container' item :(" << std::endl;
             return;
         }
 
@@ -248,6 +288,13 @@ int main(int argc, char **argv) {
             if (webkit_web_view_can_go_forward(web_view)) {
                 webkit_web_view_go_forward(web_view);
             }
+        });
+
+        // main logic of creating tabs :0
+        auto create_tab_button = std::dynamic_pointer_cast<Gtk::Button>(builder->get_object("new-tab"));
+
+        create_tab_button->signal_clicked().connect([tabs_container]() {
+            add_tab(*tabs_container, "nq://home");
         });
 
         gtk_application_add_window(
