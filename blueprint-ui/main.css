@@ -1,0 +1,11 @@
+.tab-container {
+  border-radius: 10px;
+  background-color: var(--card-bg-color);
+  color: var(--card-fg-color);
+  padding: 3px;
+}
+
+.tab-container:hover {
+  background-color: var(--active-toggle-bg-color);
+  color: var(--active-toggle-fg-color);
+}
