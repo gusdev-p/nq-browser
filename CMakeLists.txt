@@ -29,7 +29,8 @@ add_custom_command(
     
     DEPENDS
         resources/nq.gresource.xml
-        resources/main.ui
+        resources/generated/main.ui
+        resources/generated/main.css
         resources/home/index.html
         resources/home/script.js
         resources/home/style.css
@@ -44,10 +45,10 @@ add_custom_command(
 find_program(BLUEPRINT_COMPILER blueprint-compiler REQUIRED)
 
 add_custom_command(
-    OUTPUT ${CMAKE_CURRENT_SOURCE_DIR}/resources/main.ui
+    OUTPUT ${CMAKE_CURRENT_SOURCE_DIR}/resources/generated/main.ui
 
     COMMAND ${BLUEPRINT_COMPILER} compile
-        --output ${CMAKE_CURRENT_SOURCE_DIR}/resources/main.ui
+        --output ${CMAKE_CURRENT_SOURCE_DIR}/resources/generated/main.ui
         ${CMAKE_CURRENT_SOURCE_DIR}/blueprint-ui/main.blp
     
     DEPENDS
@@ -58,11 +59,11 @@ add_custom_command(
 )
 
 add_custom_command(
-    OUTPUT ${CMAKE_CURRENT_SOURCE_DIR}/resources/main.css
+    OUTPUT ${CMAKE_CURRENT_SOURCE_DIR}/resources/generated/main.css
 
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         ${CMAKE_CURRENT_SOURCE_DIR}/blueprint-ui/main.css
-        ${CMAKE_CURRENT_SOURCE_DIR}/resources/main.css
+        ${CMAKE_CURRENT_SOURCE_DIR}/resources/generated/main.css
     
     DEPENDS
         ${CMAKE_CURRENT_SOURCE_DIR}/blueprint-ui/main.css
@@ -76,8 +77,8 @@ set_source_files_properties(
     PROPERTIES GENERATED TRUE
 )
 
-add_custom_target(blueprint-ui DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/resources/main.ui)
-add_custom_target(css-resources DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/resources/main.css)
+add_custom_target(blueprint-ui DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/resources/generated/main.ui)
+add_custom_target(css-resources DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/resources/generated/main.css)
 
 add_executable(nq-browser
     src/main.cpp

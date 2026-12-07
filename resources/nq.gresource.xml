@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gresources>
     <gresource prefix="/dev/gusdev-p/nq-browser">
-        <file>main.ui</file>
+        <file>generated/main.ui</file>
         <file>home/index.html</file>
         <file>logo/monochrome/light.svg</file>
         <file>logo/monochrome/dark.svg</file>
         <file>logo/logo.svg</file>
         <file>home/style.css</file>
         <file>home/script.js</file>
-        <file>main.css</file>
+        <file>generated/main.css</file>
     </gresource>
 </gresources>

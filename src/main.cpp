@@ -24,7 +24,7 @@ int main(int argc, char **argv) {
     );
 
     for (int i = 0; argv[i] != NULL; i++) {
-        
+
     }
 
     app->signal_activate().connect([&]() {
@@ -37,13 +37,13 @@ int main(int argc, char **argv) {
         );
 
         auto builder = Gtk::Builder::create_from_resource(
-            "/dev/gusdev-p/nq-browser/main.ui"
+            "/dev/gusdev-p/nq-browser/generated/main.ui"
         );
 
         auto css_provider = Gtk::CssProvider::create();
 
         css_provider->load_from_resource(
-            "/dev/gusdev-p/nq-browser/main.css"
+            "/dev/gusdev-p/nq-browser/generated/main.css"
         );
         
         Gtk::StyleContext::add_provider_for_display(
