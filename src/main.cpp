@@ -87,14 +87,58 @@ int main(int argc, char **argv) {
             return;
         }
 
-        tabs_manager = std::make_shared<TabsManager>(*webkit_container, *tabs_container);
-
+        
         auto url_entry = std::dynamic_pointer_cast<Gtk::Entry>(builder->get_object("url-entry"));
-
+        
         if (!url_entry) {
             std::cerr << "can't get the 'url-entry'!" << std::endl;
             return;
         }
+
+        tabs_manager = std::make_shared<TabsManager>(*webkit_container, *tabs_container, *url_entry);
+        
+        url_entry->signal_activate().connect([tabs_manager, url_entry]() {
+            std::string url = url_entry->get_text();
+            std::cout << url << std::endl;
+
+            if (url.empty()) return;
+
+            if (url.find("://") == std::string::npos && url.find('.') == std::string::npos) {
+                gchar *encoded = g_uri_escape_string(
+                    url.c_str(),
+                    nullptr,
+                    TRUE
+                );
+
+                std::string query = encoded;
+
+                url = "https://www.google.com/search?q=" + query;
+
+                g_free(encoded);
+            }
+            else if (url.find("://") == std::string::npos) {
+                gchar *encoded = g_uri_escape_string(
+                    url.c_str(),
+                    nullptr,
+                    TRUE
+                );
+
+                std::string query = encoded;
+
+                url = "https://" + query;
+
+                std::cout << url << std::endl;
+
+                g_free(encoded);
+            }
+
+            try {
+                tabs_manager->set_url("", url);
+            } catch (const std::exception& e) {
+                std::cerr << "navigation error: " << e.what() << std::endl;
+            }
+        });
+
 
         auto icon = std::dynamic_pointer_cast<Gtk::Image>(builder->get_object("logo-img"));
         icon->set_hexpand(true);
@@ -139,38 +183,41 @@ int main(int argc, char **argv) {
             return;
         }
 
-        // forward_button->signal_clicked().connect([tabs_manager]() {
-        //     try {
-        //         auto& active_tab = tabs_manager.get()->get_active_tab();
-    
-        //         if (webkit_web_view_can_go_forward(WEBKIT_WEB_VIEW(&active_tab))) {
-        //             webkit_web_view_go_forward(WEBKIT_WEB_VIEW(&active_tab));
-        //         }
-        //     } catch (const exception& e) {
-        //         std::cerr << "Error: " << e.what() << std::endl;
-        //         return;
-        //     }
-        // });
+        forward_button->signal_clicked().connect([tabs_manager]() {
+            try {
+                auto& active_tab = tabs_manager.get()->get_active_tab();
+                auto *web_view = active_tab.web_view;
 
-        // back_button->signal_clicked().connect([tabs_manager]() {
-        //     try {
-        //         auto& active_tab = tabs_manager.get()->get_active_tab();
-        //         if (webkit_web_view_can_go_back(WEBKIT_WEB_VIEW(&active_tab))) {
-        //             webkit_web_view_go_back(WEBKIT_WEB_VIEW(&active_tab));
-        //         }
-        //     } catch (const exception& e) {
-        //         std::cerr << "Error: " << e.what() << std::endl;
-        //         return;
-        //     }
+                if (webkit_web_view_can_go_forward(web_view)) {
+                    webkit_web_view_go_forward(web_view);
+                }
+            } catch (const exception& e) {
+                std::cerr << "Error: " << e.what() << std::endl;
+                return;
+            }
+        });
 
-        // });
+        back_button->signal_clicked().connect([tabs_manager]() {
+            try {
+                auto& active_tab = tabs_manager.get()->get_active_tab();
+                auto *web_view = active_tab.web_view;
+
+                if (webkit_web_view_can_go_back(web_view)) {
+                    webkit_web_view_go_back(web_view);
+                }
+            } catch (const exception& e) {
+                std::cerr << "Error: " << e.what() << std::endl;
+                return;
+            }
+
+        });
 
         // main logic of creating tabs :0
         auto create_tab_button = std::dynamic_pointer_cast<Gtk::Button>(builder->get_object("new-tab"));
 
-        // create_tab_button->signal_clicked().connect([tabs_manager, tabs_container]() {
-        //     add_tab(tabs_manager.get(), *tabs_container, "");
-        // });
+        create_tab_button->signal_clicked().connect([tabs_manager, tabs_container]() {
+            tabs_manager.get()->add_tab();
+        });
 
         gtk_application_add_window(
             GTK_APPLICATION(app->gobj()),
