@@ -19,11 +19,11 @@ pkg_check_modules(UUID REQUIRED IMPORTED_TARGET uuid)
 find_program(GLIB_COMPILE_RESOURCES glib-compile-resources REQUIRED)
 
 add_custom_command(
-    OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/resources.c
+    OUTPUT ${CMAKE_CURRENT_SOURCE_DIR}/resources/generated/resources.c
     
     COMMAND ${GLIB_COMPILE_RESOURCES}
         ${CMAKE_CURRENT_SOURCE_DIR}/resources/nq.gresource.xml
-        --target=${CMAKE_CURRENT_BINARY_DIR}/resources.c
+        --target=${CMAKE_CURRENT_SOURCE_DIR}/resources/generated/resources.c
         --generate-source
         --sourcedir=${CMAKE_CURRENT_SOURCE_DIR}/resources
     
@@ -73,7 +73,7 @@ add_custom_command(
 )
 
 set_source_files_properties(
-    ${CMAKE_CURRENT_BINARY_DIR}/resources.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/resources/generated/resources.c
     PROPERTIES GENERATED TRUE
 )
 
@@ -82,7 +82,7 @@ add_custom_target(css-resources DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/resources/ge
 
 add_executable(nq-browser
     src/main.cpp
-    ${CMAKE_CURRENT_BINARY_DIR}/resources.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/resources/generated/resources.c
 )
 
 target_include_directories(nq-browser PRIVATE
