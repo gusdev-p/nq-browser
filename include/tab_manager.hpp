@@ -19,6 +19,7 @@ struct Tab {
     Gtk::Box* container = nullptr;
     Gtk::Label* title = nullptr;
     Gtk::Image* Icon = nullptr;
+    Gtk::Entry* url_entry = nullptr;
 
     // webview, obviously
     WebKitWebView* web_view = nullptr;
@@ -26,6 +27,7 @@ struct Tab {
     // state
     string url;
 };
+
 
 /**
  * ## Tabs Manager
@@ -40,10 +42,11 @@ class TabsManager {
 
         Gtk::Box *main_parent;
         Gtk::Box *tab_parent;
+        Gtk::Entry *url_entry;
 
         unordered_map<string, Tab> tabs;
     public:
-        TabsManager(Gtk::Box& main_parent, Gtk::Box& tab_parent): main_parent(&main_parent), tab_parent(&tab_parent) {
+        TabsManager(Gtk::Box& main_parent, Gtk::Box& tab_parent, Gtk::Entry& url_entry): main_parent(&main_parent), tab_parent(&tab_parent), url_entry(&url_entry) {
             WebKitWebsiteDataManager* website_data_manager =
                 webkit_network_session_get_website_data_manager(
                     webkit_network_session_get_default()
@@ -78,6 +81,16 @@ class TabsManager {
             tab_container->set_size_request(-1, 32);
             tab_container->set_margin(3);
 
+            auto click_controller = Gtk::GestureClick::create();
+
+            click_controller->signal_pressed().connect(
+                [this, tab_uuid](int n_press, double x, double y) {
+                    tabs_stack.set_visible_child(tab_uuid);
+                }
+            );
+
+            tab_container->add_controller(click_controller);
+
             auto *tab_icon = Gtk::make_managed<Gtk::Image>();
             tab_icon->set_from_icon_name("x-office-calendar-symbolic");
             tab_icon->set_size_request(32, 32);
@@ -93,6 +106,10 @@ class TabsManager {
             auto *close_tab = Gtk::make_managed<Gtk::Button>();
             close_tab->set_image_from_icon_name("window-close-symbolic");
             close_tab->set_size_request(-1, 32);
+            
+            close_tab->signal_clicked().connect([this, tab_uuid]() {
+                remove_tab(tab_uuid);
+            });
 
             tab_container->append(*tab_icon);
             tab_container->append(*tab_title);
@@ -101,22 +118,6 @@ class TabsManager {
 
             WebKitWebView* web_view =
                 WEBKIT_WEB_VIEW(webkit_web_view_new());
-            
-            auto* prop = g_object_class_find_property(
-                G_OBJECT_GET_CLASS(web_view),
-                "favicon"
-            );
-
-            std::cout << "Favicon property: "
-                << (prop ? "EXISTS" : "NOT FOUND")
-                << std::endl;
-            
-            guint signal_id = g_signal_lookup(
-                "notify",
-                G_OBJECT_TYPE(web_view)
-            );
-            
-            std::cout << "notify signal: " << signal_id << std::endl;
 
             g_signal_connect(
                 web_view,
@@ -180,6 +181,7 @@ class TabsManager {
             tab_info.container = tab_container;
             tab_info.Icon = tab_icon;
             tab_info.title = tab_title;
+            tab_info.url_entry = url_entry;
             tab_info.url = url;
             tab_info.uuid = tab_uuid;
             tab_info.web_view = web_view;
@@ -197,6 +199,11 @@ class TabsManager {
                     const char* uri = webkit_web_view_get_uri(web_view);
 
                     tab->url = uri ? uri : "";
+                    
+                    gtk_editable_set_text(
+                        GTK_EDITABLE(tab->url_entry->gobj()),
+                        uri ? uri : ""
+                    );
                 }),
                 &tabs[tab_uuid]
             );
@@ -235,11 +242,19 @@ class TabsManager {
                 return;
             }
 
+            bool was_active = tabs_stack.get_visible_child_name() == uuid;
+
+
             auto widget = Glib::wrap(GTK_WIDGET(it->second.web_view));
 
             tabs_stack.remove(*widget);
             tab_parent->remove(*it->second.container);
             tabs.erase(it);
+
+            if (was_active && !tabs.empty()) {
+                auto next_tab = tabs.begin();
+                show_tab(next_tab->second.uuid);
+            }
         }
 
         /**
@@ -275,5 +290,35 @@ class TabsManager {
          */
         size_t get_tab_count() const {
             return tabs.size();
+        }
+
+        /**
+         * ## Set URL
+         * @brief receives the tab UUID (leave empty for get the active one), an URL and set the active URI of the `Web View`.
+         * @param raw_uuid The tab UUID, leave empty for get the active tab automatically.
+         * @param url The new URL, leave empty and it will return the default home `nq://home`
+         * @note The `url` parameter MUST be encoded and have the protocol (ex.: `https://`, `http://`, `nq://`)
+         * @return The tab reference with the changes.
+         */
+        Tab& set_url(std::string raw_uuid = "", std::string url = "nq://home") {
+            std::string tab_uuid = raw_uuid.empty()
+                ? get_active_tab().uuid
+                : raw_uuid;
+            
+            auto it = tabs.find(tab_uuid);
+
+            if (it == tabs.end()) {
+                throw runtime_error("The specified tab: '" + tab_uuid + "' don't exists :(");
+            }
+
+            Tab& tab = it->second;
+
+            auto *web_view = tab.web_view;
+
+            webkit_web_view_load_uri(web_view, url.c_str());
+
+            tab.url = url;
+
+            return tab;
         }
 };
