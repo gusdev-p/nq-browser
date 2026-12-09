@@ -77,6 +77,11 @@ set_source_files_properties(
     PROPERTIES GENERATED TRUE
 )
 
+set_source_files_properties(
+    ${CMAKE_CURRENT_SOURCE_DIR}/resources/generated/main.ui
+    PROPERTIES GENERATED TRUE
+)
+
 add_custom_target(blueprint-ui DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/resources/generated/main.ui)
 add_custom_target(css-resources DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/resources/generated/main.css)
 
