@@ -4,6 +4,13 @@
 #include <gtkmm.h>
 #include <iostream>
 
+/**
+ * ## NQ Scheme Handler
+ * @brief Handle request of custom URLs like `nq://` protocols.
+ * @param request The request to receive an answer.
+ * @param user_data Just a component to the program don't cause segfault because of 'too_many_arguments'.
+ * @return void
+ */
 inline void nq_scheme_handler(WebKitURISchemeRequest *request, gpointer user_data) {
     const gchar *uri = webkit_uri_scheme_request_get_uri(request);
 
@@ -25,14 +32,14 @@ inline void nq_scheme_handler(WebKitURISchemeRequest *request, gpointer user_dat
 
     if (g_strcmp0(host, "home") == 0) {
         if (!path || g_strcmp0(path, "/") == 0 || g_strcmp0(path, "") == 0) {
-            file = "home/index.html";
+            file = "pages/home/index.html";
         }
         else if (g_strcmp0(path, "/style.css") == 0) {
-            file = "home/style.css";
+            file = "pages/home/style.css";
             mime = "text/css";
         }
         else if (g_strcmp0(path, "/script.js") == 0) {
-            file = "home/script.js";
+            file = "pages/home/script.js";
             mime = "application/javascript";
         }
     }
