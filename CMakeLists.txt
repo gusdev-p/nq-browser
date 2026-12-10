@@ -31,9 +31,9 @@ add_custom_command(
         resources/nq.gresource.xml
         resources/generated/main.ui
         resources/generated/main.css
-        resources/home/index.html
-        resources/home/script.js
-        resources/home/style.css
+        resources/pages/home/index.html
+        resources/pages/home/script.js
+        resources/pages/home/style.css
         resources/logo/monochrome/light.svg
         resources/logo/monochrome/dark.svg
         resources/logo/logo.svg
@@ -87,6 +87,7 @@ add_custom_target(css-resources DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/resources/ge
 
 add_executable(nq-browser
     src/main.cpp
+    src/api/nq.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/resources/generated/resources.c
 )
 
