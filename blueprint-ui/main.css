@@ -9,3 +9,8 @@
   background-color: var(--thumbnail-bg-color);
   color: var(--thumbnail-fg-color);
 }
+
+
+.tab-buttons-container {
+  margin: 5px;
+}
