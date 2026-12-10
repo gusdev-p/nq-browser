@@ -10,11 +10,29 @@
 #include "uuid.hpp"
 #include "handlers/nq_sheme_handler.hpp"
 #include "tab_manager.hpp"
+#include "io.hpp"
 
 WebKitWebContext *context =
     webkit_web_context_get_default();
 
 int main(int argc, char **argv) {
+    bool verbose = false;
+
+    for (int i = 0; i < argc; i++) {
+        std::string arg = argv[i];
+
+        if (arg == "--verbose" || arg == "-v") {
+            verbose = true;
+        }
+
+        for (int j = i; j < argc - 1; j++) {
+            argv[j] = argv[j + 1];
+        }
+
+        argc--;
+        i--;
+    }
+
     adw_init();
 
     std::shared_ptr<TabsManager> tabs_manager;
@@ -23,9 +41,6 @@ int main(int argc, char **argv) {
         "dev.gusdev-p.nq-browser"
     );
 
-    for (int i = 0; argv[i] != NULL; i++) {
-
-    }
 
     app->signal_activate().connect([&]() {
         webkit_web_context_register_uri_scheme(
@@ -95,11 +110,11 @@ int main(int argc, char **argv) {
             return;
         }
 
-        tabs_manager = std::make_shared<TabsManager>(*webkit_container, *tabs_container, *url_entry);
+        tabs_manager = std::make_shared<TabsManager>(*webkit_container, *tabs_container, *url_entry, verbose);
         
-        url_entry->signal_activate().connect([tabs_manager, url_entry]() {
+        url_entry->signal_activate().connect([tabs_manager, url_entry, verbose]() {
             std::string url = url_entry->get_text();
-            std::cout << url << std::endl;
+            if (verbose) std::cout << INFO << "New URL: '" << url << "'" << std::endl;
 
             if (url.empty()) return;
 
@@ -127,7 +142,7 @@ int main(int argc, char **argv) {
 
                 url = "https://" + query;
 
-                std::cout << url << std::endl;
+                if (verbose) std::cout << INFO << "New URL result: '" << url << "'" << std::endl;
 
                 g_free(encoded);
             }
@@ -135,7 +150,7 @@ int main(int argc, char **argv) {
             try {
                 tabs_manager->set_url("", url);
             } catch (const std::exception& e) {
-                std::cerr << "navigation error: " << e.what() << std::endl;
+                if (verbose) std::cerr << ERROR << "Navigation error: " << e.what() << std::endl;
             }
         });
 
@@ -183,7 +198,7 @@ int main(int argc, char **argv) {
             return;
         }
 
-        forward_button->signal_clicked().connect([tabs_manager]() {
+        forward_button->signal_clicked().connect([tabs_manager, verbose]() {
             try {
                 auto& active_tab = tabs_manager.get()->get_active_tab();
                 auto *web_view = active_tab.web_view;
@@ -192,12 +207,12 @@ int main(int argc, char **argv) {
                     webkit_web_view_go_forward(web_view);
                 }
             } catch (const exception& e) {
-                std::cerr << "Error: " << e.what() << std::endl;
+                if (verbose) std::cerr << ERROR << "Can't go forward: " << e.what() << std::endl;
                 return;
             }
         });
 
-        back_button->signal_clicked().connect([tabs_manager]() {
+        back_button->signal_clicked().connect([tabs_manager, verbose]() {
             try {
                 auto& active_tab = tabs_manager.get()->get_active_tab();
                 auto *web_view = active_tab.web_view;
@@ -206,7 +221,7 @@ int main(int argc, char **argv) {
                     webkit_web_view_go_back(web_view);
                 }
             } catch (const exception& e) {
-                std::cerr << "Error: " << e.what() << std::endl;
+                if (verbose) std::cerr << ERROR << "Can't go back: " << e.what() << std::endl;
                 return;
             }
 
