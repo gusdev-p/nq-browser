@@ -8,6 +8,8 @@
 #include <unordered_map>
 
 #include "uuid.hpp"
+#include "handlers/nq_api.hpp"
+#include "io.hpp"
 
 using namespace std;
 
@@ -34,6 +36,8 @@ struct Tab {
  * @brief Represents the management of all tabs in NQ-Browser.
  * @param main_parent A `Gtk::Box` element that will be responsible for display the `WebKit WebView`.
  * @param tab_parent A `Gtk::Box` element responsible for display all the tabs.
+ * @param url_entry A `Gtk::Entry` element responsible for display the tab URL.
+ * @param verbose A `bool` value that tells if the class cant print in the console.
  * @returns void
  */
 class TabsManager {
@@ -43,10 +47,12 @@ class TabsManager {
         Gtk::Box *main_parent;
         Gtk::Box *tab_parent;
         Gtk::Entry *url_entry;
+        bool verbose;
 
         unordered_map<string, Tab> tabs;
     public:
-        TabsManager(Gtk::Box& main_parent, Gtk::Box& tab_parent, Gtk::Entry& url_entry): main_parent(&main_parent), tab_parent(&tab_parent), url_entry(&url_entry) {
+        TabsManager(Gtk::Box& main_parent, Gtk::Box& tab_parent, Gtk::Entry& url_entry, bool verbose):
+            main_parent(&main_parent), tab_parent(&tab_parent), url_entry(&url_entry), verbose(verbose) {
             WebKitWebsiteDataManager* website_data_manager =
                 webkit_network_session_get_website_data_manager(
                     webkit_network_session_get_default()
@@ -69,8 +75,10 @@ class TabsManager {
          * @param auto_show A `bool` value that represents if the WebView must be displayed right after the creation of the tab.
          * @returns The tab UUID.
          */
-        string add_tab(string url = "", bool auto_show = true) {
+        string add_tab(string url = "", bool auto_show = true, bool expose_api = true) {
             string tab_uuid = gen_uuid();
+
+            if (verbose) std::cout << INFO << "Tab UUID created!: '" << tab_uuid << "'" << std::endl;
 
             // main container
             auto *tab_container = Gtk::make_managed<Gtk::Box>();
@@ -118,6 +126,11 @@ class TabsManager {
 
             WebKitWebView* web_view =
                 WEBKIT_WEB_VIEW(webkit_web_view_new());
+            
+            gtk_widget_add_css_class(
+                GTK_WIDGET(web_view),
+                "web-view"
+            );
 
             g_signal_connect(
                 web_view,
@@ -129,17 +142,12 @@ class TabsManager {
                     GdkTexture* favicon =
                         webkit_web_view_get_favicon(web_view);
 
-                    std::cout << "[FAVICON] Signal triggered!" << std::endl;
-
                     if (favicon) {
-                        std::cout << "[FAVICON] Found!" << std::endl;
 
                         gtk_image_set_from_paintable(
                             image,
                             GDK_PAINTABLE(favicon)
                         );
-                    } else {
-                        std::cout << "[FAVICON] nullptr!" << std::endl;
                     }
                 }),
                 tab_icon->gobj()
@@ -161,6 +169,10 @@ class TabsManager {
                 }),
                 tab_title->gobj()
             );
+
+            if (expose_api) {
+                NQ::API::expose(web_view, verbose);
+            }
 
             webkit_web_view_load_uri(web_view, 
                 url.empty()
@@ -187,6 +199,8 @@ class TabsManager {
             tab_info.web_view = web_view;
 
             tabs[tab_uuid] = tab_info;
+
+            if (verbose) std::cout << SUCCESS << "Tab created and add to the list!" << std::endl;
 
             // to avoid segfaults ;)
             g_signal_connect(
@@ -222,9 +236,11 @@ class TabsManager {
             auto it = tabs.find(uuid);
 
             if (it == tabs.end()) {
+                if (verbose) std::cout << WARNING << "Can't found the tab UUID: '" << uuid << "' :(" << std::endl;
                 return;
             }
 
+            if (verbose) std::cout << SUCCESS << "Tab UUID found: '" << uuid << "'!" << std::endl;
             tabs_stack.set_visible_child(*Glib::wrap(GTK_WIDGET(it->second.web_view)));
         }
 
@@ -239,11 +255,11 @@ class TabsManager {
             auto it = tabs.find(uuid);
 
             if (it == tabs.end()) {
+                if (verbose) std::cout << WARNING << "Can't remove the tab UUID: '" << uuid << "' :(" << std::endl;
                 return;
             }
 
             bool was_active = tabs_stack.get_visible_child_name() == uuid;
-
 
             auto widget = Glib::wrap(GTK_WIDGET(it->second.web_view));
 
@@ -251,9 +267,12 @@ class TabsManager {
             tab_parent->remove(*it->second.container);
             tabs.erase(it);
 
+            if (verbose) std::cout << SUCCESS << "Tab removed! '" << uuid << "'" << std::endl;
+
             if (was_active && !tabs.empty()) {
                 auto next_tab = tabs.begin();
                 show_tab(next_tab->second.uuid);
+                if (verbose) std::cout << INFO << "Next tab was set as active!" << std::endl;
             }
         }
 
@@ -280,6 +299,7 @@ class TabsManager {
                 throw runtime_error("No active tab :(");
             }
 
+            if (verbose) std::cout << INFO << "Returning the active tab..." << std::endl;
             return tabs.at(uuid);
         }
 
@@ -318,6 +338,8 @@ class TabsManager {
             webkit_web_view_load_uri(web_view, url.c_str());
 
             tab.url = url;
+
+            if (verbose) std::cout << SUCCESS << "Active tab URL set to: '" << url << "'!" << std::endl;
 
             return tab;
         }
