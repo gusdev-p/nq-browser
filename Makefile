@@ -1,5 +1,9 @@
 include config.mk
 
+ifeq ($(VERBOSE),1)
+	verbose += --verbose
+endif
+
 all:
 	$(MAKE) compile-all
 
@@ -22,13 +26,13 @@ compile-full:
 	@echo "Project full compiled! (cleandist + compile-all)"
 ifeq ($(AUTORUN),1) # first time in my entire life that I use the 'if' statement in a Makefile :0
 		@echo "Auto running NQ-Browser..."
-		./$(DIST)/nq-browser
+		./$(DIST)/nq-browser $(verbose)
 else
 		@echo "To execute or test the browser use: 'make test' ;)"
 endif
 
 test:
-	./$(DIST)/nq-browser
+	./$(DIST)/nq-browser $(verbose)
 
 help:
 	@echo "NQ-Browser Makefile help:"
